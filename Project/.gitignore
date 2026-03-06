@@ -1,0 +1,47 @@
+# .gitignore Template
+# Rename to .gitignore when starting a new project.
+# Remove sections that don't apply to your tech stack.
+
+# ============ Environment ============
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+
+# ============ Python ============
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+*.egg-info/
+.eggs/
+
+# ============ LectureMate Data ============
+data/
+*.db
+history.json
+
+# ============ IDE ============
+.idea/
+.vscode/settings.json
+.vscode/launch.json
+*.swp
+*.swo
+*~
+
+# ============ OS ============
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ============ Logs ============
+logs/
+*.log
+
+# ============ Misc ============
+*.tgz
+*.tar.gz
+*.zip

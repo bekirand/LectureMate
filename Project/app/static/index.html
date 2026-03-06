@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LectureMate — Конспекты из лекций</title>
+    <meta name="description"
+        content="Локальное приложение для автоматической обработки аудиозаписей лекций в конспекты Obsidian">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+    <!-- Фоновые декоративные элементы -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <!-- Навигация -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-brand">
+            <span class="nav-icon">🎓</span>
+            <span class="nav-title">LectureMate</span>
+        </div>
+        <div class="nav-tabs">
+            <button class="nav-tab active" data-tab="upload" id="tab-upload">
+                <span class="tab-icon">📤</span> Загрузка
+            </button>
+            <button class="nav-tab" data-tab="history" id="tab-history">
+                <span class="tab-icon">📚</span> История
+            </button>
+            <button class="nav-tab" data-tab="settings" id="tab-settings">
+                <span class="tab-icon">⚙️</span> Настройки
+            </button>
+        </div>
+        <div class="nav-status">
+            <span class="status-dot" id="status-dot"></span>
+            <span class="status-text" id="status-text">Проверка...</span>
+        </div>
+    </nav>
+
+    <!-- Основной контент -->
+    <main class="main-content">
+
+        <!-- === Секция загрузки === -->
+        <section class="tab-content active" id="content-upload">
+            <div class="section-header">
+                <h1>Загрузить лекцию</h1>
+                <p class="section-desc">Перетащите аудиофайл или нажмите для выбора. Мы создадим конспект и сохраним его
+                    в Obsidian.</p>
+            </div>
+
+            <!-- Зона загрузки -->
+            <div class="upload-zone" id="upload-zone">
+                <div class="upload-zone-content">
+                    <div class="upload-icon">🎙️</div>
+                    <p class="upload-text">Перетащите аудиофайл сюда</p>
+                    <p class="upload-hint">MP3, WAV, M4A, OGG, FLAC — до 500 МБ</p>
+                    <button class="btn btn-secondary" id="btn-browse">Выбрать файл</button>
+                </div>
+                <input type="file" id="file-input" accept=".mp3,.wav,.m4a,.ogg,.flac,.wma,.aac,.webm,.mp4" hidden>
+            </div>
+
+            <!-- Выбранный файл -->
+            <div class="selected-file hidden" id="selected-file">
+                <div class="file-info">
+                    <span class="file-icon">🎵</span>
+                    <div class="file-details">
+                        <span class="file-name" id="file-name">—</span>
+                        <span class="file-size" id="file-size">—</span>
+                    </div>
+                    <button class="btn-icon" id="btn-remove-file" title="Удалить">✕</button>
+                </div>
+                <div class="subject-input">
+                    <label for="subject">Название предмета</label>
+                    <input type="text" id="subject" placeholder="Например: Математический анализ" autocomplete="off">
+                </div>
+                <div class="subject-input">
+                    <label for="custom-title">Название лекции (необязательно)</label>
+                    <input type="text" id="custom-title" placeholder="Иначе ИИ придумает сам" autocomplete="off">
+                </div>
+                <div class="subject-input">
+                    <label for="custom-folder">Директория в Obsidian</label>
+                    <select id="custom-folder">
+                        <option value="">Загрузка папок...</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" id="btn-process">
+                    <span class="btn-text">🚀 Обработать</span>
+                </button>
+            </div>
+
+            <!-- Прогресс обработки -->
+            <div class="processing hidden" id="processing">
+                <div class="processing-header">
+                    <h2>Обработка лекции</h2>
+                    <span class="processing-file" id="processing-file">—</span>
+                </div>
+
+                <div class="progress-container">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                    <span class="progress-percent" id="progress-percent">0%</span>
+                </div>
+
+                <div class="pipeline-stages">
+                    <div class="stage" id="stage-transcribing">
+                        <span class="stage-icon">🎙️</span>
+                        <div class="stage-info">
+                            <div class="stage-title-row">
+                                <span class="stage-name">Транскрибация</span>
+                                <span class="stage-percent" id="percent-transcribing"></span>
+                            </div>
+                            <span class="stage-desc">Распознавание речи через Whisper</span>
+                            <div class="stage-progress-bar">
+                                <div class="stage-progress-fill" id="fill-transcribing"></div>
+                            </div>
+                        </div>
+                        <span class="stage-status">⏳</span>
+                    </div>
+                    <div class="stage" id="stage-summarizing">
+                        <span class="stage-icon">🧠</span>
+                        <div class="stage-info">
+                            <div class="stage-title-row">
+                                <span class="stage-name">Суммаризация</span>
+                                <span class="stage-percent" id="percent-summarizing"></span>
+                            </div>
+                            <span class="stage-desc">Генерация конспекта через LLM</span>
+                            <div class="stage-progress-bar">
+                                <div class="stage-progress-fill" id="fill-summarizing"></div>
+                            </div>
+                        </div>
+                        <span class="stage-status">⏳</span>
+                    </div>
+                    <div class="stage" id="stage-saving">
+                        <span class="stage-icon">💾</span>
+                        <div class="stage-info">
+                            <div class="stage-title-row">
+                                <span class="stage-name">Сохранение</span>
+                                <span class="stage-percent" id="percent-saving"></span>
+                            </div>
+                            <span class="stage-desc">Отправка в Obsidian</span>
+                            <div class="stage-progress-bar">
+                                <div class="stage-progress-fill" id="fill-saving"></div>
+                            </div>
+                        </div>
+                        <span class="stage-status">⏳</span>
+                    </div>
+                </div>
+
+                <div class="processing-message" id="processing-message">Подготовка...</div>
+            </div>
+
+            <!-- Результат -->
+            <div class="result hidden" id="result">
+                <div class="result-header">
+                    <h2>✅ Обработка завершена!</h2>
+                </div>
+
+                <div class="result-card">
+                    <h3 id="result-title">—</h3>
+                    <div class="result-meta">
+                        <span class="meta-item">📂 <span id="result-obsidian-path">—</span></span>
+                        <span class="meta-item">⏱️ <span id="result-duration">—</span></span>
+                    </div>
+
+                    <div class="result-tabs">
+                        <button class="result-tab active" data-result="summary">📝 Конспект</button>
+                        <button class="result-tab" data-result="transcript">🎙️ Транскрипция</button>
+                    </div>
+
+                    <div class="result-content" id="result-summary-content">
+                        <div id="result-summary">—</div>
+                    </div>
+                    <div class="result-content hidden" id="result-transcript-content">
+                        <div id="result-transcript">—</div>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" id="btn-new-upload">📤 Загрузить ещё</button>
+            </div>
+        </section>
+
+        <!-- === Секция истории === -->
+        <section class="tab-content" id="content-history">
+            <div class="section-header">
+                <h1>История лекций</h1>
+                <p class="section-desc">Все обработанные аудиозаписи</p>
+            </div>
+
+            <div class="history-list" id="history-list">
+                <div class="empty-state" id="history-empty">
+                    <span class="empty-icon">📭</span>
+                    <p>Пока нет обработанных лекций</p>
+                    <button class="btn btn-secondary" onclick="switchTab('upload')">Загрузить первую</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- === Секция настроек === -->
+        <section class="tab-content" id="content-settings">
+            <div class="section-header">
+                <h1>Настройки</h1>
+                <p class="section-desc">Конфигурация сервисов</p>
+            </div>
+
+            <div class="settings-grid" id="settings-grid">
+                <!-- Статус сервисов -->
+                <div class="settings-card">
+                    <h3>🔗 Статус сервисов</h3>
+                    <div class="health-list" id="health-list">
+                        <div class="health-item">
+                            <span class="health-name">🎙️ Whisper (STT)</span>
+                            <span class="health-badge loading" id="health-whisper">проверка...</span>
+                        </div>
+                        <div class="health-item">
+                            <span class="health-name">🧠 Ollama (LLM)</span>
+                            <span class="health-badge loading" id="health-ollama">проверка...</span>
+                        </div>
+                        <div class="health-item">
+                            <span class="health-name">💾 Obsidian (API)</span>
+                            <span class="health-badge loading" id="health-obsidian">проверка...</span>
+                        </div>
+                    </div>
+                    <button class="btn btn-secondary btn-small" id="btn-refresh-health">🔄 Обновить</button>
+                </div>
+
+                <!-- Текущие настройки -->
+                <div class="settings-card">
+                    <h3>📋 Параметры</h3>
+                    <div class="settings-list" id="settings-list">
+                        <div class="setting-item">
+                            <span class="setting-label">Модель Whisper</span>
+                            <span class="setting-value" id="setting-whisper-model">—</span>
+                        </div>
+                        <div class="setting-item">
+                            <span class="setting-label">Модель LLM</span>
+                            <span class="setting-value" id="setting-ollama-model">—</span>
+                        </div>
+                        <div class="setting-item">
+                            <span class="setting-label">Папка Obsidian</span>
+                            <span class="setting-value" id="setting-obsidian-folder">—</span>
+                        </div>
+                    </div>
+                    <p class="settings-hint">Настройки изменяются через файл <code>.env</code></p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="/static/app.js"></script>
+</body>
+
+</html>
